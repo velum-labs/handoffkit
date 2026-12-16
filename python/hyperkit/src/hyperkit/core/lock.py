@@ -77,12 +77,13 @@ def extend_lock(
 ) -> tuple[SweepLock, list[Cell]]:
     """Append a generation of only-new cells; return (lock, newly_added_cells).
 
-    New-ness is by cell coordinate (SUT hash + benchmark + params), so extending
-    with overlapping cells is a no-op for the overlap -- the shards dedupe anyway,
+    New-ness is by cell coordinate (SUT hash + benchmark + params) among active
+    cells, so a retired cell proposed again is re-added, while extending
+    with overlapping active cells is a no-op for the overlap -- the shards dedupe anyway,
     but we avoid recording redundant cells in the lock.
     """
 
-    existing = {c.cell_id for c in lock.all_cells()}
+    existing = {c.cell_id for c in lock.active_cells()}
     added = [c for c in cells if c.cell_id not in existing]
     proposed_ids = {c.cell_id for c in cells}
     retired = (
