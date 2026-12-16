@@ -182,13 +182,23 @@ class SweepLock(BaseModel):
     def all_cells(self) -> list[Cell]:
         return [cell for gen in self.generations for cell in gen.cells]
 
+    def active_cells_with_generation(self) -> list[tuple[Cell, int]]:
+        """Replay generations in order; a generation retires, then adds.
+
+        A cell retired in one generation and re-added in a later one is active
+        again, reported once under the generation that last added it.
+        """
+
+        active: dict[str, tuple[Cell, int]] = {}
+        for generation in self.generations:
+            for cell_id in generation.retired_cell_ids:
+                active.pop(cell_id, None)
+            for cell in generation.cells:
+                active[cell.cell_id] = (cell, generation.index)
+        return list(active.values())
+
     def active_cells(self) -> list[Cell]:
-        retired = {
-            cell_id
-            for generation in self.generations
-            for cell_id in generation.retired_cell_ids
-        }
-        return [cell for cell in self.all_cells() if cell.cell_id not in retired]
+        return [cell for cell, _ in self.active_cells_with_generation()]
 
     def next_generation_index(self) -> int:
         return len(self.generations)

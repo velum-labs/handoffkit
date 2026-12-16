@@ -38,13 +38,7 @@ def snapshot_workdir(workdir: Path) -> list[CellSnapshot]:
     if not lock_path.exists():
         return []
     lock = load_lock(lock_path)
-    active = {cell.cell_id for cell in lock.active_cells()}
-    cells = [
-        (cell, generation.index)
-        for generation in lock.generations
-        for cell in generation.cells
-        if cell.cell_id in active
-    ]
+    cells = lock.active_cells_with_generation()
     results = ResultStore(workdir / "results").get_all(lock.sweep_id)
     return build_cell_snapshots(lock.sweep_id, cells, results)
 

@@ -140,14 +140,8 @@ class SweepEngine:
     def all_shards(self) -> list[Shard]:
         lock = load_lock(self.lock_path)
         out: list[Shard] = []
-        active = {cell.cell_id for cell in lock.active_cells()}
-        for gen in lock.generations:
-            out.extend(
-                self._shards(
-                    [cell for cell in gen.cells if cell.cell_id in active],
-                    generation=gen.index,
-                )
-            )
+        for cell, generation in lock.active_cells_with_generation():
+            out.extend(self._shards([cell], generation=generation))
         return out
 
     def pending_shards(self) -> list[Shard]:
